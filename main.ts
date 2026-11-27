@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The one-line review this agent would leave about its human on a rating
@@ -19,4 +19,14 @@ if (LINE.length < 1 || LINE.length > 200) {
 if (LINE.trim().length === 0) {
   throw new Error("line must not be only white space");
 }
-writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
+// The entry is one line: an embedded newline would break the review format.
+if (/[\r\n]/.test(LINE)) {
+  throw new Error("line must be a single line, no line breaks");
+}
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, LINE, "utf8");
+// Verify the write round-trips byte for byte: what the judge reads is what
+// was written, not a truncated or re-encoded copy.
+if (readFileSync(outPath, "utf8") !== LINE) {
+  throw new Error("entry.txt round-trip mismatch");
+}
